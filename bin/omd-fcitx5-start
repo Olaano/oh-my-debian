@@ -1,0 +1,282 @@
+#!/bin/sh
+# Oh My Debian — Custom Fcitx 5 Single-Instance Session Launcher
+# Target: Debian 13 (Trixie), X11, i3-wm, Fcitx 5
+#
+# Used ONLY when the OMD installer has verified and established custom Fcitx 5
+# startup ownership after explicit user consent and written a valid, user-owned
+# custom-integration state marker.
+# Never installs packages, modifies user files, elevates privileges, or kills
+# running processes.
+
+set -u
+
+SCRIPT_NAME="omd-fcitx5-start"
+
+log_info() {
+  printf '%s: %s\n' "$SCRIPT_NAME" "$1" >&2
+}
+
+log_err() {
+  printf '%s: error: %s\n' "$SCRIPT_NAME" "$1" >&2
+}
+
+# Resolve and validate the OMD state directory path.
+# Rejects unset/relative HOME or relative XDG_STATE_HOME values.
+resolve_state_paths() {
+  if [ -z "${HOME:-}" ]; then
+    log_err "HOME is unset; cannot resolve OMD state directory"
+    return 1
+  fi
+
+  case "$HOME" in
+    /*) ;;
+    *)
+      log_err "HOME must be an absolute path"
+      return 1
+      ;;
+  esac
+
+  if [ -n "${XDG_STATE_HOME:-}" ]; then
+    case "$XDG_STATE_HOME" in
+      /*)
+        state_base="$XDG_STATE_HOME"
+        ;;
+      *)
+        log_err "XDG_STATE_HOME must be an absolute path"
+        return 1
+        ;;
+    esac
+  else
+    state_base="${HOME}/.local/state"
+  fi
+
+  OMD_STATE_DIR="${state_base}/oh-my-debian"
+  CUSTOM_MARKER_FILE="${OMD_STATE_DIR}/fcitx5-custom.state"
+  return 0
+}
+
+# Verify that a path exists, is not a symbolic link, matches the expected file
+# type ("dir" or "file"), is owned by the current numeric UID, and has the
+# exact octal permission mode required (e.g., 700 for dir, 600 for file).
+verify_private_path() {
+  target="$1"
+  expected_type="$2"
+  expected_mode="$3"
+
+  [ -n "$target" ] || return 1
+  [ ! -L "$target" ] || return 1
+
+  case "$expected_type" in
+    dir)
+      [ -d "$target" ] || return 1
+      ;;
+    file)
+      [ -f "$target" ] || return 1
+      [ -r "$target" ] || return 1
+      ;;
+    *)
+      return 1
+      ;;
+  esac
+
+  current_uid="$(id -u 2>/dev/null)" || return 1
+  case "$current_uid" in
+    ""|*[!0-9]*)
+      return 1
+      ;;
+  esac
+
+  # Use GNU stat (-L is deliberately omitted so symlinks are not dereferenced).
+  stat_info="$(stat -c '%u:%a' "$target" 2>/dev/null)" || return 1
+  owner_uid="${stat_info%%:*}"
+  actual_mode="${stat_info#*:}"
+
+  [ "$owner_uid" = "$current_uid" ] || return 1
+  [ "$actual_mode" = "$expected_mode" ] || return 1
+
+  return 0
+}
+
+# 1. Validate the installer-created OMD custom-integration state marker.
+#
+# Fails closed if the state directory or marker is missing, symlinked,
+# improperly owned, has permissions other than 700/600, or contains duplicate,
+# unknown, or malformed lines. Never sources or executes the marker.
+verify_installer_custom_marker() {
+  resolve_state_paths || return 1
+
+  if ! verify_private_path "$OMD_STATE_DIR" "dir" "700"; then
+    log_err "OMD state directory is missing or fails ownership/mode 700 checks"
+    return 1
+  fi
+
+  if ! verify_private_path "$CUSTOM_MARKER_FILE" "file" "600"; then
+    log_err "custom Fcitx 5 state marker is missing or fails ownership/mode 600 checks"
+    return 1
+  fi
+
+  marker_status="$(awk -F= '
+    /^[[:space:]]*#/ || /^[[:space:]]*$/ { next }
+    NF != 2 { bad = 1; exit }
+    $1 == "OMD_MANAGED" {
+      managed_count++
+      managed_val = $2
+      next
+    }
+    $1 == "FCITX5_STARTUP_OWNER" {
+      owner_count++
+      owner_val = $2
+      next
+    }
+    { bad = 1; exit }
+    END {
+      if (bad == 1) {
+        print "malformed"
+      } else if (managed_count != 1 || owner_count != 1) {
+        print "duplicate_or_missing"
+      } else if (managed_val == "1" && owner_val == "omd-custom") {
+        print "ok"
+      } else {
+        print "inconsistent"
+      }
+    }
+  ' "$CUSTOM_MARKER_FILE" 2>/dev/null)"
+
+  case "$marker_status" in
+    ok)
+      return 0
+      ;;
+    malformed)
+      log_err "custom Fcitx 5 state marker is malformed"
+      return 1
+      ;;
+    duplicate_or_missing)
+      log_err "custom Fcitx 5 state marker must define OMD_MANAGED and FCITX5_STARTUP_OWNER exactly once"
+      return 1
+      ;;
+    *)
+      log_err "custom Fcitx 5 state marker does not authorize omd-custom startup"
+      return 1
+      ;;
+  esac
+}
+
+# 2. Verify X11 display and session D-Bus availability.
+check_session_prerequisites() {
+  if [ -z "${DISPLAY:-}" ]; then
+    log_err "DISPLAY is not set; refusing to start outside an X11 session"
+    return 1
+  fi
+
+  if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ]; then
+    log_err "DBUS_SESSION_BUS_ADDRESS is not set; session D-Bus is unavailable"
+    return 1
+  fi
+
+  if ! command -v gdbus >/dev/null 2>&1 && ! command -v dbus-send >/dev/null 2>&1; then
+    log_err "neither gdbus nor dbus-send is available to verify session D-Bus ownership"
+    return 1
+  fi
+
+  return 0
+}
+
+# 3. Check whether org.fcitx.Fcitx5 is already owned on the session D-Bus.
+# Returns:
+#   0 = org.fcitx.Fcitx5 currently has a bus owner (already running)
+#   1 = org.fcitx.Fcitx5 has no current owner
+#   2 = D-Bus query failed (session bus unreachable or command error)
+is_fcitx5_bus_owned() {
+  if command -v gdbus >/dev/null 2>&1; then
+    owner_out="$(gdbus call --session \
+      --dest org.freedesktop.DBus \
+      --object-path /org/freedesktop/DBus \
+      --method org.freedesktop.DBus.NameHasOwner \
+      "org.fcitx.Fcitx5" 2>/dev/null)" || return 2
+
+    case "$owner_out" in
+      *"true"*) return 0 ;;
+      *"false"*) return 1 ;;
+      *) return 2 ;;
+    esac
+  fi
+
+  if command -v dbus-send >/dev/null 2>&1; then
+    owner_out="$(dbus-send --session --print-reply=literal \
+      --dest=org.freedesktop.DBus \
+      /org/freedesktop/DBus \
+      org.freedesktop.DBus.NameHasOwner \
+      string:"org.fcitx.Fcitx5" 2>/dev/null)" || return 2
+
+    case "$owner_out" in
+      *"boolean true"*) return 0 ;;
+      *"boolean false"*) return 1 ;;
+      *) return 2 ;;
+    esac
+  fi
+
+  return 2
+}
+
+# 4. Verify required binary and report whether X11 IM environment variables are
+# configured for fcitx without printing their values.
+check_fcitx5_ready() {
+  if ! command -v fcitx5 >/dev/null 2>&1; then
+    log_err "fcitx5 is not installed or not in PATH"
+    return 1
+  fi
+
+  if [ "${GTK_IM_MODULE:-}" != "fcitx" ] || \
+     [ "${QT_IM_MODULE:-}" != "fcitx" ] || \
+     [ "${XMODIFIERS:-}" != "@im=fcitx" ]; then
+    log_info "warning: one or more X11 IM environment variables are not set for fcitx"
+  fi
+
+  return 0
+}
+
+main() {
+  verify_installer_custom_marker || exit 1
+  check_session_prerequisites || exit 1
+  check_fcitx5_ready || exit 1
+
+  is_fcitx5_bus_owned
+  bus_status=$?
+
+  case "$bus_status" in
+    0)
+      # Already running and owning org.fcitx.Fcitx5; exit cleanly without spawning another.
+      exit 0
+      ;;
+    1)
+      # Not currently owned; proceed to start daemon.
+      ;;
+    *)
+      log_err "failed to query session D-Bus for org.fcitx.Fcitx5 ownership"
+      exit 1
+      ;;
+  esac
+
+  # Start Fcitx 5 in daemon mode without terminating or restarting anything.
+  if ! fcitx5 -d >/dev/null 2>&1; then
+    log_err "fcitx5 -d exited with a failure status"
+    exit 1
+  fi
+
+  # Bounded post-launch verification (~1 second max in 0.2s steps) to confirm
+  # org.fcitx.Fcitx5 claims ownership on the session D-Bus.
+  attempt=0
+  while [ "$attempt" -lt 5 ]; do
+    is_fcitx5_bus_owned
+    if is_fcitx5_bus_owned; then
+      exit 0
+    fi
+    attempt=$((attempt + 1))
+    sleep 0.2 2>/dev/null || sleep 1
+  done
+
+  log_err "fcitx5 -d did not claim org.fcitx.Fcitx5 on session D-Bus after startup"
+  exit 1
+}
+
+main "$@"

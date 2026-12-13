@@ -1,0 +1,10 @@
+
+# Optional Amharic input support
+
+fcitx5
+fcitx5-frontend-all
+im-config
+fonts-sil-abyssinica
+fcitx5-m17n
+m17n-db
+fcitx5-table-amharic

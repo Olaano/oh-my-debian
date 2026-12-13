@@ -1,0 +1,49 @@
+# Oh My Debian — Main Alacritty Configuration
+# Target: Debian 13 (Trixie), X11, i3-wm
+# Reference hardware: Intel Core i3 M380, 4 GB RAM, Intel Arrandale graphics (1366x768)
+
+[general]
+# Import theme colors relative to this configuration file
+import = [
+  "theme.toml",
+]
+
+# Reload automatically when this file or imported files change
+live_config_reload = true
+
+[window]
+# Modest padding to maximize usable rows/columns on 1366x768 screens
+padding = { x = 6, y = 6 }
+
+# Keep windows opaque on X11 for lower overhead on older integrated graphics
+opacity = 1.0
+
+# Let i3 manage window decorations and borders
+decorations = "none"
+
+[scrolling]
+# Bounded scrollback history to keep memory footprint predictable on 4 GB RAM
+history = 5000
+multiplier = 3
+
+[font]
+# Sized comfortably for typical 1366x768 laptop/desktop panels
+size = 10.0
+
+normal = { family = "DejaVu Sans Mono", style = "Regular" }
+bold = { family = "DejaVu Sans Mono", style = "Bold" }
+italic = { family = "DejaVu Sans Mono", style = "Italic" }
+bold_italic = { family = "DejaVu Sans Mono", style = "Bold Italic" }
+
+[cursor]
+style = { shape = "Block", blinking = "Off" }
+vi_mode_style = { shape = "Underline", blinking = "Off" }
+unfocused_hollow = true
+
+[selection]
+save_to_clipboard = false
+semantic_escape_chars = ",│`|:\"' ()[]{}<>\t"
+
+[bell]
+animation = "EaseOut"
+duration = 0

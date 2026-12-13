@@ -1,0 +1,46 @@
+! Oh My Debian — X11 Resources Configuration
+! Target: Debian 13 (Trixie), X11, i3-wm
+! Hardware baseline: Intel Core i3 M380, Intel Arrandale, 4 GB RAM, 1366x768
+! Theme: Tokyo Night defaults
+! Note: Xresources sets Xft and XTerm options; it does not control every X11 app's font.
+
+! --- Xft Rendering ---
+Xft.antialias: 1
+Xft.hinting: 1
+Xft.hintstyle: hintslight
+Xft.rgba: rgb
+Xft.lcdfilter: lcddefault
+
+! --- Tokyo Night Base Colors ---
+*background: #1a1b26
+*foreground: #c0caf5
+*cursorColor: #c0caf5
+
+*color0:  #1a1b26
+*color1:  #f7768e
+*color2:  #9ece6a
+*color3:  #e0af68
+*color4:  #7aa2f7
+*color5:  #bb9af7
+*color6:  #7dcfff
+*color7:  #c0caf5
+
+*color8:  #565f89
+*color9:  #f7768e
+*color10: #9ece6a
+*color11: #e0af68
+*color12: #7aa2f7
+*color13: #bb9af7
+*color14: #7dcfff
+*color15: #c0caf5
+
+! --- XTerm Fallback Terminal ---
+XTerm*termName: xterm-256color
+XTerm*faceName: DejaVu Sans Mono
+XTerm*faceSize: 10
+XTerm*saveLines: 5000
+XTerm*scrollBar: false
+XTerm*cursorBlink: false
+XTerm*background: #1a1b26
+XTerm*foreground: #c0caf5
+XTerm*cursorColor: #c0caf5

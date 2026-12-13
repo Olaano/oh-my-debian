@@ -1,0 +1,104 @@
+# Oh My Debian — Dunst Notification Configuration
+# Target: Debian 13 (Trixie), X11, i3-wm
+# Reference hardware: Intel Core i3 M380, 4 GB RAM, Intel Arrandale (1366x768)
+# Theme: Tokyo Night defaults (user overrides supported via ~/.config/dunst/dunstrc.d/*.conf)
+
+[global]
+    ### Display & Positioning ###
+    monitor = 0
+    follow = none
+
+    # Modern Dunst sizing & anchor options (1366x768 screen-friendly)
+    width = (260, 340)
+    height = (0, 120)
+    origin = top-right
+    # Clear the 24pt top Polybar + 1pt border with comfortable margin
+    offset = (12, 34)
+
+    scale = 0
+    notification_limit = 4
+
+    ### Progress Bar ###
+    progress_bar = true
+    progress_bar_height = 8
+    progress_bar_frame_width = 1
+    progress_bar_min_width = 140
+    progress_bar_max_width = 300
+    progress_bar_corner_radius = 0
+
+    ### Layout & Spacing ###
+    indicate_hidden = no
+    transparency = 0
+    separator_height = 2
+    padding = 8
+    horizontal_padding = 10
+    text_icon_padding = 8
+    frame_width = 2
+    frame_color = "#3b4261"
+    gap_size = 0
+    separator_color = frame
+    sort = yes
+
+    ### Typography & Formatting ###
+    font = DejaVu Sans 9
+    line_height = 2
+    markup = full
+    format = "<b>%s</b>\n%b"
+    alignment = left
+    vertical_alignment = center
+    show_age_threshold = 60
+    ellipsize = middle
+    ignore_newline = no
+    stack_duplicates = true
+    hide_duplicate_count = false
+    show_indicators = yes
+
+    ### Icons (Disabled for lightweight, font-only aesthetic) ###
+    enable_recursive_icon_lookup = false
+    icon_position = off
+
+    ### History & Behavior ###
+    sticky_history = yes
+    history_length = 15
+    browser = /usr/bin/xdg-open
+    always_run_script = false
+    title = Dunst
+    class = Dunst
+    corner_radius = 0
+    ignore_dbusclose = false
+
+    ### Wayland / Legacy X11 Options ###
+    force_xwayland = false
+    force_xinerama = false
+
+    ### Mouse Actions ###
+    mouse_left_click = close_current
+    mouse_middle_click = do_action, close_current
+    mouse_right_click = close_all
+
+    ### Keyboard Shortcuts (Dunst built-in bindings) ###
+    close = ctrl+space
+    close_all = ctrl+shift+space
+    history = ctrl+grave
+    context = ctrl+shift+period
+
+[urgency_low]
+    background = "#1a1b26"
+    foreground = "#565f89"
+    frame_color = "#3b4261"
+    highlight = "#7aa2f7"
+    timeout = 4
+
+[urgency_normal]
+    background = "#1a1b26"
+    foreground = "#c0caf5"
+    frame_color = "#7aa2f7"
+    highlight = "#7aa2f7"
+    timeout = 6
+
+[urgency_critical]
+    background = "#1a1b26"
+    foreground = "#f7768e"
+    frame_color = "#f7768e"
+    highlight = "#f7768e"
+    timeout = 20

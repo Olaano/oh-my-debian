@@ -1,0 +1,11 @@
+# Oh My Debian — Custom X11 Fcitx 5 Session Environment Snippet
+# Target: Debian 13 (Trixie), X11, i3-wm
+#
+# Exclusively for the explicitly selected custom Fcitx 5 integration path
+# (for example, inside ~/.xsessionrc when im-config is not used).
+# Sets input method environment variables only; daemon startup is handled
+# separately by a single designated session startup owner.
+
+export GTK_IM_MODULE=fcitx
+export QT_IM_MODULE=fcitx
+export XMODIFIERS=@im=fcitx

@@ -25,3 +25,10 @@ hardware-report-*.txt
 hardware-report-*.json
 *.hwreport
 private/
+
+# Test and temporary artifacts
+*.bak
+*.orig
+*.rej
+.coverage/
+.pytest_cache/

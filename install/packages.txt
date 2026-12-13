@@ -1,0 +1,29 @@
+
+# Oh My Debian — Base packages
+# Debian 13 Trixie
+# One package per line; comments and blank lines are ignored.
+
+# Window manager and desktop
+i3-wm
+i3status
+suckless-tools
+feh
+dunst
+polybar
+
+# Terminals
+alacritty
+xterm
+
+# Fonts
+fonts-dejavu-core
+
+# X11 utilities
+x11-xserver-utils
+x11-utils
+xdotool
+
+# Audio and media utilities
+pavucontrol
+pulseaudio-utils
+playerctl

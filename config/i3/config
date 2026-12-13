@@ -1,0 +1,52 @@
+# Oh My Debian — Main i3 Configuration
+# Deployed target: ~/.config/i3/config
+# Target: Debian 13 (Trixie), X11, i3-wm
+# Reference hardware: Intel Core i3 M380, 4 GB RAM, Intel Arrandale graphics
+
+# Primary modifier: Super / Windows key (Mod4)
+set $mod Mod4
+
+# Font for window titles
+font pango:DejaVu Sans Mono 9
+
+# --- Theme Palette (Tokyo Night Defaults) ---
+# Static Tokyo Night values for Phase 1. Automated theme loading and
+# switching from config/themes/active.env will be implemented later.
+set $omd_bg           #1a1b26
+set $omd_bg_alt       #24283b
+set $omd_bg_highlight #292e42
+set $omd_fg           #c0caf5
+set $omd_fg_muted     #565f89
+set $omd_border       #3b4261
+set $omd_accent       #7aa2f7
+set $omd_urgent       #f7768e
+
+# --- Window Appearance & Performance ---
+default_border pixel 2
+default_floating_border pixel 2
+hide_edge_borders smart
+
+# class                 border        background    text          indicator     child_border
+client.focused          $omd_accent   $omd_bg_alt   $omd_fg       $omd_accent   $omd_accent
+client.focused_inactive $omd_border   $omd_bg       $omd_fg_muted $omd_border   $omd_border
+client.unfocused        $omd_bg_alt   $omd_bg       $omd_fg_muted $omd_bg_alt   $omd_bg_alt
+client.urgent           $omd_urgent   $omd_urgent   $omd_bg       $omd_urgent   $omd_urgent
+client.placeholder      $omd_bg       $omd_bg       $omd_fg_muted $omd_bg       $omd_bg
+client.background       $omd_bg
+
+# --- Workspace & Focus Behavior ---
+focus_follows_mouse no
+workspace_auto_back_and_forth yes
+
+# Floating rules for common dialogs
+for_window [window_role="pop-up"] floating enable
+for_window [window_role="task_dialog"] floating enable
+for_window [window_type="dialog"] floating enable
+
+# --- Modular Includes (Relative to ~/.config/i3/) ---
+include keybindings.conf
+include autostart.conf
+
+# Optional user overrides are deployed as an empty starter file (~/.config/i3/local.conf)
+# so i3 can include it unconditionally without failing on a missing file.
+include local.conf
