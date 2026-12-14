@@ -6,9 +6,10 @@
 # Orchestrates existing Oh My Debian installer modules in order:
 #   1. install/modules/00-preflight.sh (read-only preflight checks)
 #   2. install/modules/10-packages.sh  (package resolution and installation)
+#   3. install/modules/20-configs.sh   (configuration deployment)
 #
-# Defaults to --dry-run. Never invokes sudo directly, modifies files outside
-# the project, deploys configs, changes services, or reboots.
+# Defaults to --dry-run. Package installation may use sudo through its module.
+# Configuration deployment is handled by the dedicated config module.
 
 # ---------------------------------------------------------------------------
 # Path Resolution
@@ -18,6 +19,7 @@ _OMD_INSTALL_SCRIPT_DIR=""
 _OMD_PROJECT_ROOT=""
 _OMD_PREFLIGHT_MOD=""
 _OMD_PACKAGES_MOD=""
+_OMD_CONFIGS_MOD=""
 _OMD_PATH_INIT_OK=0
 
 if _OMD_INSTALL_SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)" && \
@@ -27,6 +29,7 @@ if _OMD_INSTALL_SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -
    [ -d "$_OMD_PROJECT_ROOT" ]; then
   _OMD_PREFLIGHT_MOD="${_OMD_INSTALL_SCRIPT_DIR}/modules/00-preflight.sh"
   _OMD_PACKAGES_MOD="${_OMD_INSTALL_SCRIPT_DIR}/modules/10-packages.sh"
+  _OMD_CONFIGS_MOD="${_OMD_INSTALL_SCRIPT_DIR}/modules/20-configs.sh"
   _OMD_PATH_INIT_OK=1
 fi
 
@@ -49,8 +52,8 @@ Usage: install/omd-install.sh [OPTIONS]
 Run the Oh My Debian installer orchestration flow for Debian 13 (Trixie).
 
 Options:
-  --dry-run                 Run preflight and package planning without installing (default)
-  --apply                   Pass --apply to the package module after preflight succeeds
+  --dry-run                 Run preflight, package planning and config planning (default)
+  --apply                   Install missing packages, then deploy user configurations
   --profile <name>          Select an optional profile (repeatable)
                             Supported profiles:
                               amharic-input
@@ -91,6 +94,11 @@ omd_inst_verify_modules() {
 
   if [ ! -f "$_OMD_PACKAGES_MOD" ] || [ ! -r "$_OMD_PACKAGES_MOD" ]; then
     omd_inst_err "package module not found or unreadable: $_OMD_PACKAGES_MOD"
+    return 1
+  fi
+
+  if [ ! -f "$_OMD_CONFIGS_MOD" ] || [ ! -r "$_OMD_CONFIGS_MOD" ]; then
+    omd_inst_err "configuration module not found or unreadable: $_OMD_CONFIGS_MOD"
     return 1
   fi
 
@@ -203,6 +211,24 @@ omd_inst_main() {
   if [ "$packages_rc" -ne 0 ]; then
     omd_inst_err "package module exited with status ${packages_rc}"
     return "$packages_rc"
+  fi
+
+  # Step 3: Plan or deploy user configuration files.
+  local -a config_args=()
+  if [ "$mode" = "apply" ]; then
+    config_args+=(--apply)
+  else
+    config_args+=(--dry-run)
+  fi
+
+  omd_inst_info "Starting configuration module (${mode}): $_OMD_CONFIGS_MOD"
+  local configs_rc=0
+  bash -- "$_OMD_CONFIGS_MOD" "${config_args[@]}"
+  configs_rc=$?
+
+  if [ "$configs_rc" -ne 0 ]; then
+    omd_inst_err "configuration module exited with status ${configs_rc}; package changes, if any, are not automatically rolled back"
+    return "$configs_rc"
   fi
 
   omd_inst_info "Orchestration completed successfully."
