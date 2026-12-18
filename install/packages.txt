@@ -22,7 +22,8 @@ fonts-dejavu-core
 x11-xserver-utils
 x11-utils
 xdotool
-
+i3lock
+brightnessctl
 # Audio and media utilities
 pavucontrol
 pulseaudio-utils
