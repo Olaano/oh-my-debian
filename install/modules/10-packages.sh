@@ -49,6 +49,7 @@ Install base Debian 13 packages for Oh My Debian and optional selected profiles.
 Options:
   --dry-run                 Show planned packages without making changes (default)
   --apply                   Install missing packages after interactive confirmation
+  --yes                     Skip confirmation (for orchestrator use with --apply)
   --profile <name>          Include an optional package profile (repeatable)
                             Supported profiles:
                               amharic-input
@@ -154,6 +155,7 @@ omd_pkg_is_installed() {
 
 omd_pkg_main() {
   local mode="dry-run"
+  local auto_confirm=0
   local -a selected_profiles=()
   local -A seen_profiles=()
 
@@ -173,6 +175,10 @@ omd_pkg_main() {
         ;;
       --apply)
         mode="apply"
+        shift
+        ;;
+      --yes)
+        auto_confirm=1
         shift
         ;;
       --profile)
@@ -216,6 +222,11 @@ omd_pkg_main() {
         ;;
     esac
   done
+
+  if [ "$auto_confirm" -eq 1 ] && [ "$mode" != "apply" ]; then
+    omd_pkg_err "--yes can only be used together with --apply"
+    return 1
+  fi
 
   # Verify required Debian package management tools exist
   if ! command -v dpkg-query >/dev/null 2>&1; then
@@ -284,33 +295,41 @@ omd_pkg_main() {
     return 0
   fi
 
-  # Apply mode requires an interactive terminal for explicit user confirmation
-  if [ ! -t 0 ]; then
-    omd_pkg_err "--apply requires an interactive terminal for confirmation"
-    return 1
-  fi
+  # Standalone apply mode requires explicit user confirmation.
+  if [ "$auto_confirm" -ne 1 ]; then
+    if [ ! -t 0 ]; then
+      omd_pkg_err "--apply requires an interactive terminal for confirmation"
+      return 1
+    fi
 
-  local reply=""
-  printf 'Proceed with installing these %d missing package(s) via apt-get? [y/N]: ' "${#missing_packages[@]}"
-  if ! IFS= read -r reply; then
-    printf '\n'
-    omd_pkg_err "confirmation aborted; no packages were installed"
-    return 1
-  fi
+    local reply=""
+    printf 'Proceed with installing these %d missing package(s) via apt-get? [y/N]: ' "${#missing_packages[@]}"
+    if ! IFS= read -r reply; then
+      printf '\n'
+      omd_pkg_err "confirmation aborted; no packages were installed"
+      return 1
+    fi
 
-  case "$reply" in
-    y|Y|yes|YES)
-      ;;
-    *)
-      omd_pkg_log "Installation cancelled by user. No changes were made."
-      return 0
-      ;;
-  esac
+    case "$reply" in
+      y|Y|yes|YES)
+        ;;
+      *)
+        omd_pkg_log "Installation cancelled by user. No changes were made."
+        return 0
+        ;;
+    esac
+  fi
 
   # Check privilege escalation only after user confirms installation
   if [ "$(id -u)" -eq 0 ]; then
+    omd_pkg_log "Refreshing APT package indexes..."
+    if ! apt-get update; then
+      omd_pkg_err "apt-get update failed; no packages were installed"
+      return 1
+    fi
+
     if ! apt-get install --no-install-recommends -- "${missing_packages[@]}"; then
-      omd_pkg_err "apt-get install failed; run 'sudo apt-get update' if package indexes are outdated"
+      omd_pkg_err "apt-get install failed"
       return 1
     fi
   else
@@ -325,8 +344,14 @@ omd_pkg_main() {
       return 1
     fi
 
+    omd_pkg_log "Refreshing APT package indexes..."
+    if ! sudo apt-get update; then
+      omd_pkg_err "sudo apt-get update failed; no packages were installed"
+      return 1
+    fi
+
     if ! sudo apt-get install --no-install-recommends -- "${missing_packages[@]}"; then
-      omd_pkg_err "apt-get install failed; run 'sudo apt-get update' if package indexes are outdated"
+      omd_pkg_err "apt-get install failed"
       return 1
     fi
   fi

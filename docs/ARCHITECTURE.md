@@ -8,17 +8,19 @@ and respectful of the host system.
 
 OMD is divided into four independent layers:
 
-1. **Installation** — Prepares the system by installing Debian-native packages,
-   copying managed configuration files, and setting up the desktop stack. The
-   installer is explicitly reversible.
-2. **Runtime Commands** — User-facing commands for daily operations (theme
-   switching, updates, diagnostics). Runtime commands must never require root
-   privileges and must never silently modify the system.
-3. **Configurations** — Managed configuration copies distributed by OMD. User
-   overrides are kept separate, and timestamped backups are created before any
-   modification.
-4. **Diagnostics** — Read-only hardware detection and health reporting.
-   Diagnostics never modify the system.
+1. **Installation** — The current installer orchestrator coordinates read-only
+   preflight, package handling, and configuration deployment. Full system
+   reversibility and uninstall are still planned.
+2. **Runtime Commands** — User-facing operations that should not require root
+   privileges or silently modify the system. The runtime command surface is
+   currently limited; a general runtime management layer is future work.
+3. **Configurations** — OMD-managed configuration files are deployed through
+   the configuration module. The module supports dry-run by default, explicit
+   apply, backups, a manifest, and rollback when its deployment transaction
+   fails. Existing `i3/local.conf` is preserved when present.
+4. **Diagnostics** — Read-only hardware detection and health reporting are
+   architectural requirements. A complete diagnostics subsystem is planned
+   and is not yet implemented.
 
 No layer may bypass the contracts of another. In particular, runtime commands
 must not perform installation tasks, and diagnostics must remain strictly
@@ -39,33 +41,42 @@ Hardware detection must:
 Reports generated locally are private and must be excluded from version
 control via `.gitignore`.
 
-## Managed Configuration Copies, User Overrides and Timestamped Backups
+## Managed Configuration Copies, User Overrides and Backups
 
 - OMD ships **managed configuration copies** (templates and defaults).
-- **User overrides** are stored separately from managed files, ensuring that
-  upgrades never silently overwrite user customizations.
-- Before any managed file is modified, a **timestamped backup** is created next
-  to the original (or in a dedicated backup directory).
-- Backups are never committed to the repository.
+- The current deployment module backs up files before replacing them and records
+  deployment state in a manifest.
+- Existing `i3/local.conf` is preserved when present. This is a specific
+  preservation rule, not yet a general-purpose user-override framework.
+- Backups and local deployment state are not committed to the repository.
+- Future upgrades must continue to avoid silently overwriting user
+  customizations.
 
 ## Reversible Installation and Rollback
 
-Every installation step must be recorded. The project must be able to:
+The current configuration deployment module has transaction-level failure
+rollback: if deployment fails, it attempts to remove newly created managed
+files and restore replaced files from their backups. This behavior has been
+tested in isolated development fixtures.
 
-- Uninstall OMD-managed packages without removing user-installed packages.
-- Restore previous configuration files from timestamped backups.
-- Revert display-manager and session changes.
-- Provide a documented rollback procedure.
+This is not a complete system rollback. The following remain planned:
+
+- Track package ownership and safely uninstall only OMD-installed packages.
+- Restore configuration changes across a completed installation.
+- Revert display-manager and session changes, if any are introduced.
+- Provide a standalone, documented rollback/uninstall procedure.
 
 No installation step may become irreversible without explicit and documented
 user consent.
 
 ## Existing Display-Manager Preservation
 
-- OMD detects existing display managers (GDM, LightDM, SDDM, etc.) and
-  preserves them.
+- OMD must detect and preserve existing display managers (GDM, LightDM, SDDM,
+  etc.) before making any session-related changes.
 - OMD must not force a specific display manager or replace an existing one
   without consent.
+- Complete detection and preservation behavior is a requirement for a future
+  installer phase; it must not be described as implemented until validated.
 - If no display manager is present, OMD may offer a minimal, documented option
   (e.g., `startx`), but this must never be assumed.
 
@@ -106,9 +117,12 @@ OMD operates strictly within the existing filesystem and user account.
 
 ## Capability-Aware Hardware Support
 
-- Hardware support is **capability-aware**, not assumption-based.
-- OMD detects features (GPU acceleration, compositor support, firmware type,
-  available RAM) and adapts its configuration accordingly.
-- On very old hardware, OMD degrades gracefully rather than failing to start.
-- Every supported capability must be documented in
+- Hardware support is intended to be **capability-aware**, not
+  assumption-based.
+- A future diagnostics layer should detect features (GPU acceleration,
+  compositor support, firmware type, available RAM) and allow configuration to
+  adapt accordingly.
+- Graceful degradation on very old hardware is a target, not a claim about
+  current behavior.
+- Implemented and planned capabilities must be distinguished in
   [HARDWARE_SUPPORT.md](HARDWARE_SUPPORT.md).

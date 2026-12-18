@@ -17,16 +17,18 @@ reliability and responsiveness over visual effects.
 
 ## Capability Matrix
 
-OMD detects capabilities at runtime and adapts. Not every feature is enabled
-on every system.
+The matrix below describes intended behavior. The complete runtime capability
+detection and adaptive behavior are planned; do not interpret this table as a
+claim that these checks are already implemented. The current development
+reference machine is an older Intel laptop with 4 GB RAM.
 
 | Capability | Detection | Behavior |
 |---|---|---|
-| Compositor | GPU generation, driver | Disabled or minimally configured on very old GPUs |
-| Hardware acceleration | Driver presence | Falls back to software rendering |
-| UEFI / BIOS | `/sys/firmware/efi` | Informational only; no boot modifications |
-| RAM | `/proc/meminfo` | Adjusts swap/ZRAM recommendations |
-| Display manager | Service detection | Preserves existing display manager |
+| Compositor | GPU generation, driver | Planned: disable or minimize effects on very old GPUs |
+| Hardware acceleration | Driver presence | Planned: use a safe fallback when acceleration is unavailable |
+| UEFI / BIOS | `/sys/firmware/efi` | Planned: informational only; no boot modifications |
+| RAM | `/proc/meminfo` | Planned: inform resource and swap/ZRAM recommendations |
+| Display manager | Service detection | Required: preserve the existing display manager; full detection is pending |
 
 ## Explicit Non-Goals
 
@@ -38,5 +40,5 @@ on every system.
 ## Reporting Hardware Issues
 
 When reporting compatibility issues, **do not** include serial numbers,
-usernames, MAC addresses, or hostnames. Use the diagnostics tool (planned) to
-generate a sanitized report.
+usernames, MAC addresses, or hostnames. A sanitized diagnostics report
+generator is planned and is not yet available.

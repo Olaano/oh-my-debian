@@ -3,7 +3,7 @@
 Oh My Debian (OMD) is developed in explicit phases. A phase is complete only
 when its documentation, implementation, and tests are all present.
 
-## Phase 0 — Project Foundation (current)
+## Phase 0 — Project Foundation (complete)
 
 - [x] Repository structure and documentation.
 - [x] Architecture contracts.
@@ -11,28 +11,31 @@ when its documentation, implementation, and tests are all present.
 - [x] Testing guidelines and CI validation.
 - [x] Governance files (CONTRIBUTING, AGENTS, LICENSE).
 
-## Phase 1 — Hardware Detection and Diagnostics
+## Phase 1 — Hardware Detection and Diagnostics (planned)
 
 - [ ] Read-only hardware detection library.
 - [ ] Sanitized hardware report generator.
 - [ ] Capability detection (GPU, RAM, firmware, display manager).
 - [ ] Unit and integration tests for diagnostics.
 
-## Phase 2 — Reversible Installer Core
+## Phase 2 — Installer Core (in progress)
 
-- [ ] Installation plan generation (dry-run first).
-- [ ] Package installation through Debian-native tooling.
-- [ ] Managed configuration copies and timestamped backups.
-- [ ] Rollback and uninstall procedures.
-- [ ] Existing display-manager preservation.
+- [x] Installation plan generation (dry-run first).
+- [x] Package planning and installation through Debian-native tooling.
+- [x] Managed configuration deployment with backups and a manifest.
+- [~] Configuration deployment failure rollback (transaction-level only).
+- [ ] Standalone rollback and uninstall procedures.
+- [ ] Existing display-manager detection and preservation.
 
-## Phase 3 — Desktop Configuration
+## Phase 3 — Desktop Configuration (in progress)
 
-- [ ] i3 configuration and keybindings.
-- [ ] Status bar, terminal, and launcher integration.
-- [ ] Theme system with user overrides.
+- [x] Initial i3 configuration and keybindings.
+- [x] Initial status bar, terminal, and launcher configuration.
+- [~] Theme palettes and active theme selection (general runtime switching and
+      user override framework remain future work).
 - [ ] Low-memory tuning and optional ZRAM.
 - [ ] Graceful compositor fallback.
+- [x] Fcitx 5 startup helper; profile remains opt-in.
 
 ## Phase 4 — Release Preparation
 

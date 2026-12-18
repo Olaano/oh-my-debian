@@ -9,10 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- Initial project documentation and governance foundation (Phase 0).
-- Architecture contracts covering installation, runtime commands, configurations,
-  and diagnostics.
-- Hardware support matrix and capability-aware support guidelines.
-- Project roadmap and testing guidelines.
+- Installer orchestrator integrating preflight, package, and configuration
+  deployment phases.
+- Read-only preflight module and Debian-native package planning/installation.
+- Configuration deployment with dry-run as the default, explicit apply mode,
+  backups, a deployment manifest, and failure rollback.
+- Initial desktop configuration set for i3, Alacritty, dmenu, Dunst, Polybar,
+  Picom, X11, and theme palettes.
+- Fcitx 5 startup helper and opt-in Amharic input profile.
+- Initial project documentation, architecture contracts, hardware support
+  guidance, roadmap, testing guidance, and governance files.
 - GitHub Actions validation workflow.
-- Contributing, agent, and third-party notice documentation.

@@ -134,6 +134,7 @@ deployment manifest.
 Options:
   --dry-run                 Preview deployment actions without modifying files (default)
   --apply                   Apply planned configuration changes after confirmation
+  --yes                     Skip confirmation (for orchestrator use with --apply)
   -h, --help                Show this help message and exit
 
 Exit codes:
@@ -2303,6 +2304,7 @@ omd_cfg_apply_plan() {
 omd_cfg_main() {
   local mode="dry-run"
   local mode_set=""
+  local auto_confirm=0
 
   while [ "$#" -gt 0 ]; do
     case "$1" in
@@ -2324,6 +2326,10 @@ omd_cfg_main() {
         mode_set="apply"
         shift
         ;;
+      --yes)
+        auto_confirm=1
+        shift
+        ;;
       -h|--help)
         omd_cfg_usage
         return 0
@@ -2334,6 +2340,11 @@ omd_cfg_main() {
         ;;
     esac
   done
+
+  if [ "$auto_confirm" -eq 1 ] && [ "$mode" != "apply" ]; then
+    omd_cfg_err "--yes can only be used together with --apply"
+    return 1
+  fi
 
   # Never run the entire deployment script as root
   if [ "$(id -u)" -eq 0 ]; then
@@ -2393,27 +2404,29 @@ omd_cfg_main() {
     return 0
   fi
 
-  if [ ! -t 0 ]; then
-    omd_cfg_err "--apply requires an interactive terminal for confirmation"
-    return 1
-  fi
+  if [ "$auto_confirm" -ne 1 ]; then
+    if [ ! -t 0 ]; then
+      omd_cfg_err "--apply requires an interactive terminal for confirmation"
+      return 1
+    fi
 
-  local reply=""
-  printf 'Apply this configuration deployment plan now? [y/N]: '
-  if ! IFS= read -r reply; then
-    printf '\n'
-    omd_cfg_err "confirmation aborted; no configuration changes were applied"
-    return 1
-  fi
+    local reply=""
+    printf 'Apply this configuration deployment plan now? [y/N]: '
+    if ! IFS= read -r reply; then
+      printf '\n'
+      omd_cfg_err "confirmation aborted; no configuration changes were applied"
+      return 1
+    fi
 
-  case "$reply" in
-    y|Y|yes|YES)
-      ;;
-    *)
-      omd_cfg_info "Deployment cancelled by user. No files were modified."
-      return 0
-      ;;
-  esac
+    case "$reply" in
+      y|Y|yes|YES)
+        ;;
+      *)
+        omd_cfg_info "Deployment cancelled by user. No files were modified."
+        return 0
+        ;;
+    esac
+  fi
 
   if ! omd_cfg_apply_plan "$home_dir" "$config_home" "$omd_state_dir" "$backup_base_dir" "$manifest_file"; then
     omd_cfg_err "configuration deployment failed; transaction did not complete cleanly"

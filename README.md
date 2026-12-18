@@ -4,7 +4,11 @@ A lightweight, keyboard-driven Debian desktop framework for older hardware.
 
 Oh My Debian (OMD) is an independent, open-source project that turns a minimal Debian 13 (Trixie) installation into a fast, reliable, and comfortable X11 desktop environment. It is designed for older Intel and AMD processors and graphics, systems with 2–8 GB of RAM, and both legacy BIOS and UEFI firmware.
 
-> **Project status:** Phase 0 — Project Foundation. This repository currently contains documentation and governance only. No installer, desktop configuration, or runtime commands have been implemented yet.
+> **Project status:** Active development. The repository now includes an installer
+> orchestrator, read-only preflight, package planning/installation, and managed
+> configuration deployment modules, along with an initial X11/i3 desktop
+> configuration set. Hardware diagnostics, standalone uninstall, full system
+> rollback, and release-level hardware/VM validation are not yet complete.
 
 ## Mission
 
@@ -33,18 +37,33 @@ OMD is not an operating-system installer. It is a desktop framework layered on t
 
 See [docs/HARDWARE_SUPPORT.md](docs/HARDWARE_SUPPORT.md) for the capability matrix and non-goals.
 
-## Architecture
+## Current implementation
 
-OMD separates four concerns:
+| Area | Current state |
+|---|---|
+| Installer orchestration | Implemented; coordinates preflight, package, and configuration phases |
+| Preflight | Read-only checks implemented |
+| Packages | Package planning and Debian package installation implemented |
+| Configuration deployment | Dry-run by default; explicit apply, backups, manifest, and failure rollback |
+| Desktop configuration | Initial i3, terminal, launcher, bar, notification, compositor, X11, and theme files |
+| Fcitx 5 | Startup helper exists; input profile remains opt-in |
+| Hardware diagnostics | Planned; no complete diagnostics/reporting subsystem yet |
+| Standalone rollback/uninstall | Planned; not implemented |
+| Adaptive hardware behavior | Planned; not implemented as a complete capability system |
 
-1. **Installation** — reversible system preparation.
-2. **Runtime commands** — user-facing operations that never require root.
-3. **Configurations** — managed copies with user overrides and timestamped backups.
-4. **Diagnostics** — read-only hardware detection and health reporting.
+The configuration deployment module protects existing files through backups and
+a deployment manifest. Its failure rollback applies to the configuration
+deployment transaction; it does not uninstall packages or provide a complete
+system-wide rollback. Existing `i3/local.conf` is preserved when present.
 
-Core contracts include read-only hardware detection, preservation of existing display managers, non-interference with storage and encryption, Debian-native package preference, optional ZRAM after Debian 13 evaluation, no unnecessary background daemons, and capability-aware hardware support.
+Core contracts include storage and encryption non-interference, Debian-native
+package preference, no unnecessary background daemons, and careful handling of
+existing user configuration. Requirements such as display-manager preservation,
+hardware adaptation, and optional ZRAM remain subject to implementation and
+validation.
 
-The full set of contracts is documented in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+The full design and implementation boundaries are documented in
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Documentation
 

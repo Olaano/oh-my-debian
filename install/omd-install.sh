@@ -190,44 +190,85 @@ omd_inst_main() {
     return "$preflight_rc"
   fi
 
-  # Step 2: Build argument array safely for 10-packages.sh.
-  local -a pkg_args=()
-  if [ "$mode" = "apply" ]; then
-    pkg_args+=(--apply)
-  else
-    pkg_args+=(--dry-run)
-  fi
-
+  # Step 2: Show the package plan without making system changes.
+  local -a pkg_plan_args=(--dry-run)
   local prof=""
   for prof in "${profiles[@]}"; do
-    pkg_args+=(--profile "$prof")
+    pkg_plan_args+=(--profile "$prof")
   done
 
-  omd_inst_info "Starting package module (${mode}): $_OMD_PACKAGES_MOD"
+  omd_inst_info "Showing package installation plan: $_OMD_PACKAGES_MOD"
   local packages_rc=0
-  bash -- "$_OMD_PACKAGES_MOD" "${pkg_args[@]}"
+  bash -- "$_OMD_PACKAGES_MOD" "${pkg_plan_args[@]}"
   packages_rc=$?
 
   if [ "$packages_rc" -ne 0 ]; then
-    omd_inst_err "package module exited with status ${packages_rc}"
+    omd_inst_err "package planning failed with status ${packages_rc}"
     return "$packages_rc"
   fi
 
-  # Step 3: Plan or deploy user configuration files.
-  local -a config_args=()
-  if [ "$mode" = "apply" ]; then
-    config_args+=(--apply)
-  else
-    config_args+=(--dry-run)
-  fi
-
-  omd_inst_info "Starting configuration module (${mode}): $_OMD_CONFIGS_MOD"
+  # Step 3: Show the configuration plan without making changes.
+  omd_inst_info "Showing configuration deployment plan: $_OMD_CONFIGS_MOD"
   local configs_rc=0
-  bash -- "$_OMD_CONFIGS_MOD" "${config_args[@]}"
+  bash -- "$_OMD_CONFIGS_MOD" --dry-run
   configs_rc=$?
 
   if [ "$configs_rc" -ne 0 ]; then
-    omd_inst_err "configuration module exited with status ${configs_rc}; package changes, if any, are not automatically rolled back"
+    omd_inst_err "configuration planning failed with status ${configs_rc}"
+    return "$configs_rc"
+  fi
+
+  # Dry-run ends after both plans have been displayed.
+  if [ "$mode" = "dry-run" ]; then
+    omd_inst_info "Dry-run completed. No system or configuration changes were made."
+    return 0
+  fi
+
+  # Apply mode asks for one confirmation covering both operations.
+  if [ ! -t 0 ]; then
+    omd_inst_err "--apply requires an interactive terminal for confirmation"
+    return 1
+  fi
+
+  local reply=""
+  printf '\nProceed with the complete Oh My Debian installation? [y/N]: '
+  if ! IFS= read -r reply; then
+    printf '\n'
+    omd_inst_err "confirmation aborted; no changes were made"
+    return 1
+  fi
+
+  case "$reply" in
+    y|Y|yes|YES)
+      ;;
+    *)
+      omd_inst_info "Installation cancelled. No changes were made."
+      return 0
+      ;;
+  esac
+
+  # Step 4: Install packages after confirmation.
+  local -a pkg_apply_args=(--apply --yes)
+  for prof in "${profiles[@]}"; do
+    pkg_apply_args+=(--profile "$prof")
+  done
+
+  omd_inst_info "Installing packages: $_OMD_PACKAGES_MOD"
+  bash -- "$_OMD_PACKAGES_MOD" "${pkg_apply_args[@]}"
+  packages_rc=$?
+
+  if [ "$packages_rc" -ne 0 ]; then
+    omd_inst_err "package installation failed with status ${packages_rc}; configuration deployment was not started"
+    return "$packages_rc"
+  fi
+
+  # Step 5: Deploy configuration after successful package installation.
+  omd_inst_info "Deploying configuration: $_OMD_CONFIGS_MOD"
+  bash -- "$_OMD_CONFIGS_MOD" --apply --yes
+  configs_rc=$?
+
+  if [ "$configs_rc" -ne 0 ]; then
+    omd_inst_err "configuration deployment failed with status ${configs_rc}; installed packages are not automatically rolled back"
     return "$configs_rc"
   fi
 

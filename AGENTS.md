@@ -5,9 +5,12 @@ follow these rules.
 
 ## Scope
 
-- Only implement the current phase described in [docs/ROADMAP.md](docs/ROADMAP.md).
-- Do not implement future phases early. Do not implement the installer or
-  desktop configuration unless the current phase explicitly requires it.
+- Use [docs/ROADMAP.md](docs/ROADMAP.md) as the source of truth for project
+  scope and implementation status.
+- Work on the active phase and its explicitly listed tasks. Do not mark a task
+  complete unless its implementation and required validation exist.
+- Keep documentation aligned with the actual repository state; distinguish
+  implemented, partially implemented, and planned behavior.
 
 ## Safety
 
@@ -32,9 +35,12 @@ All changes must comply with [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md):
 1. Separation of installation, runtime commands, configurations, and
    diagnostics.
 2. Read-only hardware detection.
-3. Managed configuration copies, user overrides, and timestamped backups.
-4. Reversible installation and rollback.
-5. Existing display-manager preservation.
+3. Managed configuration copies, preservation of selected user files, and
+   recorded backups.
+4. Safe configuration deployment with failure rollback; standalone uninstall
+   and full system rollback remain separate planned work.
+5. Existing display-manager preservation is a requirement, not yet a completed
+   implementation.
 6. Storage and encryption non-interference.
 7. Optional ZRAM only after Debian 13 evaluation.
 8. Debian-native package preference.
